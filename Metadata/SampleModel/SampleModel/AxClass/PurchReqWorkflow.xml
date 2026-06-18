@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+  <Name>PurchReqWorkflow</Name>
+  <SourceCode>
+    <Declaration><![CDATA[
+/// <summary>
+/// Handles purchase requisition workflow processing and approval routing.
+/// </summary>
+class PurchReqWorkflow
+{
+    PurchReqTable purchReqTable;
+    PurchReqLine  purchReqLine;
+}
+]]></Declaration>
+    <Methods>
+      <Method>
+        <Name>submitForApproval</Name>
+        <Source><![CDATA[
+    public boolean submitForApproval(PurchReqId _purchReqId)
+    {
+        boolean ret = false;
+
+        ttsbegin;
+
+        select forUpdate purchReqTable
+            where purchReqTable.PurchReqId == _purchReqId;
+
+        if (!purchReqTable.RecId)
+        {
+            throw error("Purchase requisition not found");
+        }
+
+        // Validate all lines
+        while select purchReqLine
+            where purchReqLine.PurchReqId == _purchReqId
+        {
+            if (purchReqLine.PurchQty <= 0)
+            {
+                throw error(strFmt("Line %1 has invalid quantity", purchReqLine.LineNumber));
+            }
+
+            if (!purchReqLine.ItemId && !purchReqLine.ProcurementCategory)
+            {
+                throw error(strFmt("Line %1 must have either item or category", purchReqLine.LineNumber));
+            }
+
+            // Update line status
+            purchReqLine.selectForUpdate(true);
+            purchReqLine.PurchReqLineStatus = PurchReqLineStatus::Submitted;
+            purchReqLine.update();
+        }
+
+        purchReqTable.PurchReqStatus = PurchReqStatus::Submitted;
+        purchReqTable.update();
+
+        ttscommit;
+
+        ret = true;
+        return ret;
+    }
+]]></Source>
+      </Method>
+      <Method>
+        <Name>processApproval</Name>
+        <Source><![CDATA[
+    public void processApproval(PurchReqId _purchReqId, boolean _approved)
+    {
+        ttsbegin;
+
+        select forUpdate purchReqTable
+            where purchReqTable.PurchReqId == _purchReqId;
+
+        if (_approved)
+        {
+            purchReqTable.PurchReqStatus = PurchReqStatus::Approved;
+
+            // Create purchase orders from approved lines
+            while select purchReqLine
+                where purchReqLine.PurchReqId == _purchReqId
+                   && purchReqLine.PurchReqLineStatus == PurchReqLineStatus::Submitted
+            {
+                this.createPurchaseOrder(purchReqLine);
+            }
+        }
+        else
+        {
+            purchReqTable.PurchReqStatus = PurchReqStatus::Rejected;
+        }
+
+        purchReqTable.update();
+        ttscommit;
+    }
+]]></Source>
+      </Method>
+      <Method>
+        <Name>createPurchaseOrder</Name>
+        <Source><![CDATA[
+    private void createPurchaseOrder(PurchReqLine _reqLine)
+    {
+        PurchTable purchTable;
+        PurchLine purchLine;
+
+        // This runs inside the parent transaction
+        purchTable.PurchId = NumberSeq::newGetNum(PurchParameters::numRefPurchId()).num();
+        purchTable.OrderAccount = _reqLine.VendAccount;
+        purchTable.insert();
+
+        purchLine.PurchId = purchTable.PurchId;
+        purchLine.ItemId = _reqLine.ItemId;
+        purchLine.PurchQty = _reqLine.PurchQty;
+        purchLine.PurchPrice = _reqLine.PurchPrice;
+        purchLine.insert();
+    }
+]]></Source>
+      </Method>
+    </Methods>
+  </SourceCode>
+</AxClass>

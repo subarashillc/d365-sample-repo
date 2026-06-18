@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+  <Name>InventItemHelper</Name>
+  <SourceCode>
+    <Declaration><![CDATA[
+class InventItemHelper
+{
+    int     x;
+    str     s;
+    real    val;
+    boolean b;
+}
+]]></Declaration>
+    <Methods>
+      <Method>
+        <Name>calc</Name>
+        <Source><![CDATA[
+    // NAME-003: Method name too short
+    public real calc(real _a, real _b, int _type)
+    {
+        real result;
+
+        // CODE-007: Magic numbers
+        if (_type == 1)
+        {
+            result = _a * _b * 0.15;
+        }
+        else if (_type == 2)
+        {
+            result = _a + _b - 42.5;
+        }
+        else if (_type == 3)
+        {
+            result = (_a / _b) * 100;
+        }
+        else
+        {
+            result = _a * 1.0825;
+        }
+
+        return result;
+    }
+]]></Source>
+      </Method>
+      <Method>
+        <Name>Doit</Name>
+        <Source><![CDATA[
+    // NAME-001: Method should be camelCase
+    public void Doit(container _data)
+    {
+        int I;
+        str Temp;
+
+        for (I = 1; I <= conLen(_data); I++)
+        {
+            Temp = conPeek(_data, I);
+            info(Temp);
+        }
+    }
+]]></Source>
+      </Method>
+      <Method>
+        <Name>unusedMethod</Name>
+        <Source><![CDATA[
+    // Potential dead code
+    private void unusedMethod()
+    {
+        info("This method is never called");
+    }
+]]></Source>
+      </Method>
+    </Methods>
+  </SourceCode>
+</AxClass>

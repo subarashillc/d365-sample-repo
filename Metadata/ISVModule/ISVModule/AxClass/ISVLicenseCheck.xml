@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+  <Name>ISVLicenseCheck</Name>
+  <SourceCode>
+    <Declaration><![CDATA[
+class ISVLicenseCheck
+{
+}
+]]></Declaration>
+    <Methods>
+      <Method>
+        <Name>validateLicense</Name>
+        <Source><![CDATA[
+    public static boolean validateLicense()
+    {
+        // This file should be filtered out by ISV filtering
+        return true;
+    }
+]]></Source>
+      </Method>
+    </Methods>
+  </SourceCode>
+</AxClass>

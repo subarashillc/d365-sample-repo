@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+  <Name>SalesOrderBatchJob</Name>
+  <SourceCode>
+    <Declaration><![CDATA[
+/// <summary>
+/// Batch job for processing sales orders nightly.
+/// </summary>
+class SalesOrderBatchJob extends RunBaseBatch
+{
+    DialogField dlgFromDate;
+    DialogField dlgToDate;
+    TransDate   fromDate;
+    TransDate   toDate;
+}
+]]></Declaration>
+    <Methods>
+      <Method>
+        <Name>run</Name>
+        <Source><![CDATA[
+    public void run()
+    {
+        SalesTable salesTable;
+        SalesLine salesLine;
+        InventTable inventTable;
+        int processedCount = 0;
+
+        // PERF-005: Select without where clause on large table
+        while select salesTable
+        {
+            while select salesLine
+                where salesLine.SalesId == salesTable.SalesId
+            {
+                // PERF-001: Select in loop (nested)
+                select inventTable
+                    where inventTable.ItemId == salesLine.ItemId;
+
+                if (inventTable.RecId)
+                {
+                    this.processSalesLine(salesLine, inventTable);
+                    processedCount++;
+                }
+            }
+        }
+
+        info(strFmt("Processed %1 sales lines", processedCount));
+    }
+]]></Source>
+      </Method>
+      <Method>
+        <Name>processSalesLine</Name>
+        <Source><![CDATA[
+    private void processSalesLine(SalesLine _salesLine, InventTable _inventTable)
+    {
+        ttsbegin;
+        _salesLine.selectForUpdate(true);
+        _salesLine.SalesStatus = SalesStatus::Delivered;
+        _salesLine.update();
+        ttscommit;
+    }
+]]></Source>
+      </Method>
+      <Method>
+        <Name>description</Name>
+        <Source><![CDATA[
+    public static ClassDescription description()
+    {
+        return "Sales Order Batch Processing";
+    }
+]]></Source>
+      </Method>
+      <Method>
+        <Name>canRunInNewSession</Name>
+        <Source><![CDATA[
+    public boolean canRunInNewSession()
+    {
+        return true;
+    }
+]]></Source>
+      </Method>
+    </Methods>
+  </SourceCode>
+</AxClass>

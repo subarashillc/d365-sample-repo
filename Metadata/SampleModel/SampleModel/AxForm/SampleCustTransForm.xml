@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxForm xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+  <Name>SampleCustTransForm</Name>
+  <SourceCode>
+    <Declaration><![CDATA[
+[Form]
+public class SampleCustTransForm extends FormRun
+{
+}
+]]></Declaration>
+    <Methods>
+      <Method>
+        <Name>init</Name>
+        <Source><![CDATA[
+    public void init()
+    {
+        super();
+    }
+]]></Source>
+      </Method>
+    </Methods>
+  </SourceCode>
+  <Design>
+    <Caption>Customer Transactions</Caption>
+    <Pattern>SimpleList</Pattern>
+    <Controls>
+      <AxFormControl xmlns:i="http://www.w3.org/2001/XMLSchema-instance" i:type="AxFormGroupControl">
+        <Name>FilterGroup</Name>
+        <Controls>
+          <AxFormControl xmlns:i="http://www.w3.org/2001/XMLSchema-instance" i:type="AxFormStringControl">
+            <Name>AccountNumFilter</Name>
+            <DataField>AccountNum</DataField>
+            <DataSource>SampleCustTransactions</DataSource>
+          </AxFormControl>
+        </Controls>
+      </AxFormControl>
+      <AxFormControl xmlns:i="http://www.w3.org/2001/XMLSchema-instance" i:type="AxFormGridControl">
+        <Name>TransGrid</Name>
+        <DataSource>SampleCustTransactions</DataSource>
+        <Controls>
+          <AxFormControl xmlns:i="http://www.w3.org/2001/XMLSchema-instance" i:type="AxFormStringControl">
+            <Name>TransGrid_TransId</Name>
+            <DataField>TransId</DataField>
+            <DataSource>SampleCustTransactions</DataSource>
+          </AxFormControl>
+          <AxFormControl xmlns:i="http://www.w3.org/2001/XMLSchema-instance" i:type="AxFormStringControl">
+            <Name>TransGrid_AccountNum</Name>
+            <DataField>AccountNum</DataField>
+            <DataSource>SampleCustTransactions</DataSource>
+          </AxFormControl>
+          <AxFormControl xmlns:i="http://www.w3.org/2001/XMLSchema-instance" i:type="AxFormDateControl">
+            <Name>TransGrid_TransDate</Name>
+            <DataField>TransDate</DataField>
+            <DataSource>SampleCustTransactions</DataSource>
+          </AxFormControl>
+          <AxFormControl xmlns:i="http://www.w3.org/2001/XMLSchema-instance" i:type="AxFormRealControl">
+            <Name>TransGrid_AmountCur</Name>
+            <DataField>AmountCur</DataField>
+            <DataSource>SampleCustTransactions</DataSource>
+          </AxFormControl>
+        </Controls>
+      </AxFormControl>
+    </Controls>
+  </Design>
+  <DataSources>
+    <AxFormDataSource>
+      <Name>SampleCustTransactions</Name>
+      <Table>SampleCustTransactions</Table>
+      <Fields>
+        <AxFormDataSourceField><DataField>TransId</DataField></AxFormDataSourceField>
+        <AxFormDataSourceField><DataField>AccountNum</DataField></AxFormDataSourceField>
+        <AxFormDataSourceField><DataField>TransDate</DataField></AxFormDataSourceField>
+        <AxFormDataSourceField><DataField>AmountCur</DataField></AxFormDataSourceField>
+        <AxFormDataSourceField><DataField>CurrencyCode</DataField></AxFormDataSourceField>
+      </Fields>
+    </AxFormDataSource>
+  </DataSources>
+</AxForm>

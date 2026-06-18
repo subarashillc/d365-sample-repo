@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+  <Name>DataMigrationUtility</Name>
+  <SourceCode>
+    <Declaration><![CDATA[
+/// <summary>
+/// Utility class for migrating legacy customer data.
+/// </summary>
+class DataMigrationUtility extends RunBase
+{
+    container   migratedIds;
+    int         errorCount;
+    int         successCount;
+    DialogField dlgFileName;
+}
+]]></Declaration>
+    <Methods>
+      <Method>
+        <Name>run</Name>
+        <Source><![CDATA[
+    public void run()
+    {
+        CustTable custTable;
+        CustTable existingCust;
+        container sourceData = this.loadSourceData();
+        int i;
+
+        for (i = 1; i <= conLen(sourceData); i++)
+        {
+            container lineData = conPeek(sourceData, i);
+            str accountNum = conPeek(lineData, 1);
+            str custName = conPeek(lineData, 2);
+            str custGroup = conPeek(lineData, 3);
+
+            try
+            {
+                // Check for duplicates - PERF-001: select in loop
+                select firstonly existingCust
+                    where existingCust.AccountNum == accountNum;
+
+                if (existingCust.RecId)
+                {
+                    warning(strFmt("Customer %1 already exists, skipping", accountNum));
+                    continue;
+                }
+
+                ttsbegin;
+                custTable.clear();
+                custTable.AccountNum = accountNum;
+                custTable.CustName = custName;
+                custTable.CustGroup = custGroup;
+                custTable.Currency = "USD";
+                custTable.insert();
+                ttscommit;
+
+                successCount++;
+                migratedIds += [accountNum];
+            }
+            catch (Exception::Error)
+            {
+                errorCount++;
+                error(strFmt("Failed to migrate customer %1: %2", accountNum, infolog.text()));
+            }
+        }
+
+        info(strFmt("Migration complete: %1 succeeded, %2 failed", successCount, errorCount));
+    }
+]]></Source>
+      </Method>
+      <Method>
+        <Name>loadSourceData</Name>
+        <Source><![CDATA[
+    private container loadSourceData()
+    {
+        // Simulated data load
+        container data;
+        data = conIns(data, 1, ["CUST-001", "Contoso Ltd", "DOM"]);
+        data = conIns(data, 2, ["CUST-002", "Fabrikam Inc", "INT"]);
+        data = conIns(data, 3, ["CUST-003", "Northwind Traders", "DOM"]);
+        return data;
+    }
+]]></Source>
+      </Method>
+      <Method>
+        <Name>description</Name>
+        <Source><![CDATA[
+    public static ClassDescription description()
+    {
+        return "Customer Data Migration Utility";
+    }
+]]></Source>
+      </Method>
+    </Methods>
+  </SourceCode>
+</AxClass>

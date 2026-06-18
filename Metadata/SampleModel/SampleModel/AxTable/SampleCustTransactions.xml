@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxTable xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+  <Name>SampleCustTransactions</Name>
+  <SourceCode>
+    <Declaration><![CDATA[
+public class SampleCustTransactions extends common
+{
+}
+]]></Declaration>
+    <Methods>
+      <Method>
+        <Name>validateWrite</Name>
+        <Source><![CDATA[
+    public boolean validateWrite()
+    {
+        boolean ret;
+        ret = super();
+
+        if (ret)
+        {
+            if (this.AmountCur == 0)
+            {
+                ret = checkFailed("Amount cannot be zero");
+            }
+
+            if (!this.AccountNum)
+            {
+                ret = checkFailed("Customer account is required");
+            }
+
+            // PERF-001: Select in validateWrite (called on every insert/update)
+            CustTable custTable;
+            select firstonly custTable
+                where custTable.AccountNum == this.AccountNum;
+
+            if (!custTable.RecId)
+            {
+                ret = checkFailed(strFmt("Customer %1 does not exist", this.AccountNum));
+            }
+        }
+
+        return ret;
+    }
+]]></Source>
+      </Method>
+      <Method>
+        <Name>initValue</Name>
+        <Source><![CDATA[
+    public void initValue()
+    {
+        super();
+        this.TransDate = DateTimeUtil::getSystemDate(DateTimeUtil::getUserPreferredTimeZone());
+        this.CurrencyCode = "USD";
+    }
+]]></Source>
+      </Method>
+    </Methods>
+  </SourceCode>
+  <DeveloperDocumentation>Sample customer transaction tracking table</DeveloperDocumentation>
+  <Label>Customer Transactions</Label>
+  <TableGroup>Transaction</TableGroup>
+  <CacheLookup>NotInTTS</CacheLookup>
+  <PrimaryIndex>TransIdx</PrimaryIndex>
+  <ClusterIndex>TransIdx</ClusterIndex>
+  <DeleteActions>
+    <AxTableDeleteAction>
+      <Name>SampleCustTransLines</Name>
+      <DeleteAction>Cascade</DeleteAction>
+    </AxTableDeleteAction>
+  </DeleteActions>
+  <FieldGroups>
+    <AxTableFieldGroup>
+      <Name>AutoReport</Name>
+      <Fields>
+        <AxTableFieldGroupField><DataField>AccountNum</DataField></AxTableFieldGroupField>
+        <AxTableFieldGroupField><DataField>TransDate</DataField></AxTableFieldGroupField>
+        <AxTableFieldGroupField><DataField>AmountCur</DataField></AxTableFieldGroupField>
+      </Fields>
+    </AxTableFieldGroup>
+    <AxTableFieldGroup>
+      <Name>Overview</Name>
+      <Label>Overview</Label>
+      <Fields>
+        <AxTableFieldGroupField><DataField>TransId</DataField></AxTableFieldGroupField>
+        <AxTableFieldGroupField><DataField>AccountNum</DataField></AxTableFieldGroupField>
+        <AxTableFieldGroupField><DataField>TransDate</DataField></AxTableFieldGroupField>
+        <AxTableFieldGroupField><DataField>AmountCur</DataField></AxTableFieldGroupField>
+        <AxTableFieldGroupField><DataField>CurrencyCode</DataField></AxTableFieldGroupField>
+      </Fields>
+    </AxTableFieldGroup>
+  </FieldGroups>
+  <Fields>
+    <AxTableField xmlns:i="http://www.w3.org/2001/XMLSchema-instance" i:type="AxTableFieldString">
+      <Name>TransId</Name>
+      <ExtendedDataType>TransId</ExtendedDataType>
+      <Mandatory>Yes</Mandatory>
+    </AxTableField>
+    <AxTableField xmlns:i="http://www.w3.org/2001/XMLSchema-instance" i:type="AxTableFieldString">
+      <Name>AccountNum</Name>
+      <ExtendedDataType>CustAccount</ExtendedDataType>
+      <Mandatory>Yes</Mandatory>
+    </AxTableField>
+    <AxTableField xmlns:i="http://www.w3.org/2001/XMLSchema-instance" i:type="AxTableFieldDate">
+      <Name>TransDate</Name>
+      <ExtendedDataType>TransDate</ExtendedDataType>
+    </AxTableField>
+    <AxTableField xmlns:i="http://www.w3.org/2001/XMLSchema-instance" i:type="AxTableFieldReal">
+      <Name>AmountCur</Name>
+      <ExtendedDataType>AmountCur</ExtendedDataType>
+    </AxTableField>
+    <AxTableField xmlns:i="http://www.w3.org/2001/XMLSchema-instance" i:type="AxTableFieldString">
+      <Name>CurrencyCode</Name>
+      <ExtendedDataType>CurrencyCode</ExtendedDataType>
+    </AxTableField>
+  </Fields>
+  <Indexes>
+    <AxTableIndex>
+      <Name>TransIdx</Name>
+      <AlternateKey>Yes</AlternateKey>
+      <Fields>
+        <AxTableIndexField><DataField>TransId</DataField></AxTableIndexField>
+      </Fields>
+    </AxTableIndex>
+    <AxTableIndex>
+      <Name>AccountDateIdx</Name>
+      <Fields>
+        <AxTableIndexField><DataField>AccountNum</DataField></AxTableIndexField>
+        <AxTableIndexField><DataField>TransDate</DataField></AxTableIndexField>
+      </Fields>
+    </AxTableIndex>
+  </Indexes>
+  <Relations>
+    <AxTableRelation>
+      <Name>CustTable</Name>
+      <Cardinality>ZeroMore</Cardinality>
+      <RelatedTable>CustTable</RelatedTable>
+      <RelatedTableCardinality>ExactlyOne</RelatedTableCardinality>
+      <Constraints>
+        <AxTableRelationConstraint xmlns:i="http://www.w3.org/2001/XMLSchema-instance" i:type="AxTableRelationConstraintField">
+          <Name>AccountNum</Name>
+          <Field>AccountNum</Field>
+          <RelatedField>AccountNum</RelatedField>
+        </AxTableRelationConstraint>
+      </Constraints>
+    </AxTableRelation>
+  </Relations>
+</AxTable>

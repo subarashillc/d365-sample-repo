@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+  <Name>CustInvoiceProcessor</Name>
+  <SourceCode>
+    <Declaration><![CDATA[
+/// <summary>
+/// Processes customer invoices for payment reconciliation.
+/// </summary>
+class CustInvoiceProcessor
+{
+    CustTable   custTable;
+    CustTrans   custTrans;
+    str         connectionString;
+}
+]]></Declaration>
+    <Methods>
+      <Method>
+        <Name>processInvoices</Name>
+        <Source><![CDATA[
+    /// <summary>
+    /// Main processing method for customer invoices.
+    /// </summary>
+    public void processInvoices(container _invoiceIds)
+    {
+        CustInvoiceJour custInvoiceJour;
+        CustInvoiceTrans custInvoiceTrans;
+        int i;
+        str apiKey = "sk-live-abc123def456";
+
+        connectionString = "Server=prod-sql01;Database=D365;User=sa;Password=P@ssw0rd123";
+
+        ttsbegin;
+
+        for (i = 1; i <= conLen(_invoiceIds); i++)
+        {
+            // PERF-001: Select inside a loop
+            select custInvoiceJour
+                where custInvoiceJour.InvoiceId == conPeek(_invoiceIds, i);
+
+            if (custInvoiceJour.RecId)
+            {
+                while select custInvoiceTrans
+                    where custInvoiceTrans.InvoiceId == custInvoiceJour.InvoiceId
+                {
+                    // PERF-002: Insert inside a loop
+                    CustTransOpen custTransOpen;
+                    custTransOpen.AccountNum = custInvoiceJour.InvoiceAccount;
+                    custTransOpen.AmountCur = custInvoiceTrans.LineAmount;
+                    custTransOpen.insert();
+                }
+
+                this.updateStatus(custInvoiceJour);
+            }
+        }
+
+        ttscommit;
+    }
+]]></Source>
+      </Method>
+      <Method>
+        <Name>updateStatus</Name>
+        <Source><![CDATA[
+    private void updateStatus(CustInvoiceJour _invoice)
+    {
+        _invoice.selectForUpdate(true);
+        _invoice.Posted = NoYes::Yes;
+        _invoice.update();
+    }
+]]></Source>
+      </Method>
+      <Method>
+        <Name>run</Name>
+        <Source><![CDATA[
+    public void run()
+    {
+        container invoiceIds = this.getUnprocessedInvoices();
+        this.processInvoices(invoiceIds);
+    }
+]]></Source>
+      </Method>
+    </Methods>
+  </SourceCode>
+</AxClass>

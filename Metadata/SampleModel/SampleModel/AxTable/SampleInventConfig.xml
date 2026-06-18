@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxTable xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+  <Name>SampleInventConfig</Name>
+  <SourceCode>
+    <Declaration><![CDATA[
+public class SampleInventConfig extends common
+{
+}
+]]></Declaration>
+    <Methods>
+      <Method>
+        <Name>find</Name>
+        <Source><![CDATA[
+    public static SampleInventConfig find(
+        ItemId          _itemId,
+        boolean         _forUpdate = false)
+    {
+        SampleInventConfig config;
+
+        config.selectForUpdate(_forUpdate);
+
+        select firstonly config
+            where config.ItemId == _itemId;
+
+        return config;
+    }
+]]></Source>
+      </Method>
+    </Methods>
+  </SourceCode>
+  <Label>Inventory Configuration</Label>
+  <TableGroup>Group</TableGroup>
+  <CacheLookup>Found</CacheLookup>
+  <Fields>
+    <AxTableField xmlns:i="http://www.w3.org/2001/XMLSchema-instance" i:type="AxTableFieldString">
+      <Name>ItemId</Name>
+      <ExtendedDataType>ItemId</ExtendedDataType>
+      <Mandatory>Yes</Mandatory>
+    </AxTableField>
+    <AxTableField xmlns:i="http://www.w3.org/2001/XMLSchema-instance" i:type="AxTableFieldString">
+      <Name>ConfigName</Name>
+      <ExtendedDataType>Name</ExtendedDataType>
+    </AxTableField>
+    <AxTableField xmlns:i="http://www.w3.org/2001/XMLSchema-instance" i:type="AxTableFieldEnum">
+      <Name>IsActive</Name>
+      <EnumType>NoYes</EnumType>
+    </AxTableField>
+  </Fields>
+  <Indexes>
+    <AxTableIndex>
+      <Name>ItemIdx</Name>
+      <AlternateKey>Yes</AlternateKey>
+      <Fields>
+        <AxTableIndexField><DataField>ItemId</DataField></AxTableIndexField>
+      </Fields>
+    </AxTableIndex>
+  </Indexes>
+</AxTable>

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+  <Name>VendPaymentService</Name>
+  <SourceCode>
+    <Declaration><![CDATA[
+/// <summary>
+/// Vendor payment processing service for AP module.
+/// </summary>
+[SysEntryPointAttribute(true)]
+class VendPaymentService extends SysOperationServiceBase
+{
+    VendTrans vendTrans;
+}
+]]></Declaration>
+    <Methods>
+      <Method>
+        <Name>processPayment</Name>
+        <Source><![CDATA[
+    public void processPayment(str _vendAccount, real _amount)
+    {
+        VendTable vendTable;
+        str sqlQuery;
+
+        // SEC-003: SQL injection via string concatenation
+        sqlQuery = "SELECT * FROM VendTable WHERE AccountNum = '" + _vendAccount + "'";
+
+        try
+        {
+            ttsbegin;
+
+            select vendTable
+                where vendTable.AccountNum == _vendAccount;
+
+            if (vendTable.RecId)
+            {
+                // TRX-003: Nested ttsbegin
+                ttsbegin;
+                VendTrans trans;
+                trans.AccountNum = _vendAccount;
+                trans.AmountCur = _amount;
+                trans.insert();
+                ttscommit;
+            }
+
+            ttscommit;
+        }
+        catch (Exception::Error)
+        {
+            // CODE-004: Empty catch block
+        }
+    }
+]]></Source>
+      </Method>
+      <Method>
+        <Name>findVendor</Name>
+        <Source><![CDATA[
+    public VendTable findVendor(str _searchTerm)
+    {
+        VendTable vendTable;
+        str directSql;
+
+        // Another SQL injection pattern
+        directSql = strFmt("SELECT * FROM VendTable WHERE Name LIKE '%%%1%%'", _searchTerm);
+        
+        select firstonly vendTable
+            where vendTable.AccountNum == _searchTerm;
+
+        return vendTable;
+    }
+]]></Source>
+      </Method>
+    </Methods>
+  </SourceCode>
+</AxClass>
